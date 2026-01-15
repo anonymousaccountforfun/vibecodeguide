@@ -1,0 +1,149 @@
+---
+title: "Collect Emails Before Launch"
+slug: "waitlist"
+platform: "lovable"
+category: "A"
+tier: 1
+keywords: ["waitlist", "email", "launch", "signup", "coming soon", "lead"]
+prerequisites: []
+
+prompts:
+  beginner: |
+    Create a waitlist page for my app.
+
+    - Show a headline that says what's coming
+    - Let people type their email address
+    - When they submit, save their email
+    - Show a "Thank you" message after they sign up
+    - Make it look clean and professional
+    - Show how many people have signed up (optional)
+  builder: |
+    Create a waitlist landing page.
+
+    Details:
+    - Hero section with headline and value proposition
+    - Email capture form with validation
+    - Store emails in a "waitlist" table with email and timestamp
+    - Success state after submission
+    - Prevent duplicate signups
+    - Mobile responsive design
+  technical: |
+    Build a waitlist page:
+    - Hero with headline, subhead, CTA
+    - Email input with validation (format + required)
+    - Supabase insert to "waitlist" table (email, created_at)
+    - Handle duplicate email (unique constraint)
+    - Toast/success state on submit
+    - Responsive layout
+
+stuckFixes:
+  - symptom: "Emails aren't being saved"
+    fix:
+      beginner: "Make sure the form is connected to a database table called 'waitlist'. Check that the submit button actually saves the email."
+      builder: "Verify the Supabase table 'waitlist' exists with an 'email' column. Check the insert mutation is being called on form submit."
+      technical: "Check Supabase connection, table exists with email column, RLS allows anonymous inserts, mutation fires on submit."
+  - symptom: "People can sign up multiple times"
+    fix:
+      beginner: "Make it so each email can only sign up once. If someone tries to sign up again, show a friendly message."
+      builder: "Add a unique constraint on the email column. Handle the duplicate error with a user-friendly message."
+      technical: "Add UNIQUE constraint on email. Catch 23505 error code and display appropriate message."
+  - symptom: "The page looks bad on phones"
+    fix:
+      beginner: "Make sure the page looks good on both phones and computers. The text should be readable and the form should be easy to use on mobile."
+      builder: "Ensure the layout is responsive. Use mobile-first design with appropriate spacing and font sizes."
+      technical: "Add responsive breakpoints. Stack elements on mobile, horizontal on desktop. Min touch target 44px."
+
+whyThisWorks:
+  beginner: |
+    Lovable automatically sets up a database for you (called Supabase). When you ask it to "save their email," it creates a place to store that information.
+
+    By asking for a "Thank you" message, you make sure people know their email was received. Without this, they might submit multiple times because they're not sure if it worked.
+
+    Asking for it to "look clean and professional" gives Lovable permission to add nice styling. Otherwise, it might give you something very basic.
+  builder: |
+    This prompt covers the key user experience elements: clear value proposition, frictionless signup, and feedback on success.
+
+    Specifying the table name ("waitlist") gives you control over your database structure. Mentioning duplicate prevention triggers proper error handling.
+  technical: |
+    Lovable uses Supabase. This prompt ensures proper table creation, validation, constraint handling, and UX states.
+
+    Explicit mention of unique constraint triggers proper duplicate handling rather than silent failures or generic errors.
+
+commonMistakes:
+  naivePrompt: "make a waitlist page"
+  reasons:
+    - "Doesn't specify what to show after signup"
+    - "No mention of preventing duplicates"
+    - "May not look professional without explicit request"
+    - "Might not save emails to database"
+
+whatBreaksNext:
+  - symptom: "I want to see who signed up"
+    why:
+      beginner: "Right now you can only see the database directly. You need a page to view your signups."
+      builder: "No admin view exists. You need to create an admin page to view waitlist entries."
+      technical: "Need admin route with protected access to query waitlist table."
+    fix:
+      beginner: "Create a page where I can see everyone who signed up for the waitlist. Show their email and when they signed up. Only I should be able to see this page."
+      builder: "Create an /admin/waitlist page showing all waitlist entries with email and created_at. Add authentication to protect the page."
+      technical: "Create protected /admin/waitlist route. Query waitlist table, display in sortable table. Protect with auth check."
+  - symptom: "I want to send a confirmation email"
+    why:
+      beginner: "Right now people just see a message on screen. You might want to email them too."
+      builder: "No email integration exists. Need to add email sending on successful signup."
+      technical: "Need email service integration (Resend, SendGrid) triggered on insert."
+    fix:
+      beginner: "When someone signs up for the waitlist, send them an email confirming they're on the list."
+      builder: "Integrate email sending (Resend or SendGrid) to send confirmation email on successful waitlist signup."
+      technical: "Add Resend/SendGrid integration. Trigger confirmation email via edge function or direct API call on successful insert."
+
+buildSequence:
+  - step: "Create the waitlist page"
+    description: "Use this prompt to create the basic waitlist."
+    link: "/prompts/waitlist/lovable"
+  - step: "Add admin view"
+    description: "Create a page to see who signed up."
+    link: null
+  - step: "Add email confirmation"
+    description: "Send emails to people who sign up."
+    link: null
+  - step: "Add social sharing"
+    description: "Let people share with friends."
+    link: null
+
+platformComparison:
+  lovable:
+    rating: 5
+    note: "Perfect fit. Database built-in, handles form and storage seamlessly."
+  bolt:
+    rating: 5
+    note: "Also excellent. Similar capabilities."
+  v0:
+    rating: 3
+    note: "UI only. Can generate the form design but won't actually save emails."
+  replit:
+    rating: 4
+    note: "Works well. May need more explicit database setup instructions."
+  cursor:
+    rating: 4
+    note: "Full control but requires more setup. Good for customization."
+
+bestFor: "Lovable or Bolt — both handle this use case effortlessly."
+avoidFor: "v0 — it will create a beautiful form that doesn't actually work."
+
+relatedPrompts:
+  - slug: "coming-soon"
+    platform: "lovable"
+    relationship: "alternative"
+    description: "A simpler coming soon page without email capture"
+  - slug: "lead-magnet"
+    platform: "lovable"
+    relationship: "next"
+    description: "Offer a download in exchange for email"
+---
+
+# Collect Emails Before Launch
+
+## Lovable
+
+Create a waitlist page to collect emails before your product launches.

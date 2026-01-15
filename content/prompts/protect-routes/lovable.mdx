@@ -1,0 +1,147 @@
+---
+title: "Only Logged-In Users Can See Certain Pages"
+slug: "protect-routes"
+platform: "lovable"
+category: "D"
+tier: 3
+keywords: ["auth", "protect", "route", "guard", "redirect", "private", "secure"]
+prerequisites: ["Basic auth (signup/login) must be set up first"]
+
+prompts:
+  beginner: |
+    Make it so only logged-in people can see certain pages.
+
+    - The /dashboard page should only be visible if someone is logged in
+    - If someone tries to go to /dashboard without being logged in, send them to /login
+    - After they log in, send them back to the page they were trying to see
+    - Show a loading state while checking if they're logged in
+  builder: |
+    Add route protection to my app.
+
+    Details:
+    - Protect /dashboard and /settings routes
+    - Redirect unauthenticated users to /login
+    - Preserve intended destination and redirect back after login
+    - Show loading state during auth check
+    - Don't flash protected content before redirect
+  technical: |
+    Implement route protection:
+    - Auth guard on /dashboard, /settings
+    - Check session in useEffect, redirect to /login if null
+    - Store intended path in query param or state
+    - Loading state during auth check (prevent content flash)
+    - Redirect to intended path post-auth
+
+stuckFixes:
+  - symptom: "The protected page shows briefly before redirecting"
+    fix:
+      beginner: "Show a loading spinner while checking if someone is logged in. Don't show the page content until you know they're allowed to see it."
+      builder: "Add a loading state during auth check. Render loading UI instead of page content until auth state is confirmed."
+      technical: "Check loading state from onAuthStateChange. Return loading component while session is undefined. Only render protected content when session is confirmed."
+  - symptom: "After logging in, I go to the homepage instead of where I was trying to go"
+    fix:
+      beginner: "Remember where the person was trying to go before making them log in. After they log in successfully, send them to that page."
+      builder: "Store the intended destination before redirecting to login. After successful auth, redirect to stored destination instead of default."
+      technical: "Pass intended path as redirect query param to /login. After auth success, read param and redirect. Fallback to /dashboard if no param."
+  - symptom: "Some pages should be protected but aren't"
+    fix:
+      beginner: "Make sure ALL the pages that need login protection have it. List each page that should be protected."
+      builder: "Apply the same auth guard pattern to all protected routes. Consider creating a shared ProtectedRoute wrapper component."
+      technical: "Create ProtectedRoute HOC or layout. Apply to all protected routes. Use route groups in App Router if using Next.js structure."
+
+whyThisWorks:
+  beginner: |
+    When you just add login to your app, Lovable doesn't automatically know which pages should be private. You have to tell it.
+
+    The key phrase "only logged-in people can see" tells Lovable to add a check before showing the page. Without this, anyone with the URL can see your private pages.
+
+    Asking for a "loading state" prevents a confusing flash where the user sees the private content for a split second before being redirected.
+  builder: |
+    Route protection requires explicit implementation—Lovable won't infer which routes need protection. Listing specific routes ensures comprehensive coverage.
+
+    The loading state prevents the common "flash of protected content" issue where content renders before the auth check completes.
+
+    Preserving intended destination significantly improves UX, especially for bookmarked or shared links.
+  technical: |
+    Supabase auth state is async. The common mistake is rendering protected content before onAuthStateChange fires.
+
+    Proper pattern: loading → auth check → render (protected content OR redirect). Query param for redirect path is simpler than state management for this use case.
+
+commonMistakes:
+  naivePrompt: "protect the dashboard"
+  reasons:
+    - "Doesn't specify what happens to unauthenticated users"
+    - "No loading state—content flashes before redirect"
+    - "Doesn't handle returning to intended destination"
+    - "May only protect one page when you need several"
+
+whatBreaksNext:
+  - symptom: "Users can still see other users' data on protected pages"
+    why:
+      beginner: "Route protection only controls who can SEE the page. It doesn't control what DATA they see on that page."
+      builder: "Route protection and data scoping are separate concerns. Protected routes don't automatically filter data by user."
+      technical: "Auth guard != data scoping. Need RLS policies or query filters to scope data to authenticated user."
+    fix:
+      beginner: "Make sure the data shown on protected pages belongs to the person viewing it. Each user should only see their own stuff."
+      builder: "Add user_id filtering to all database queries on protected pages. Only fetch records where user_id matches the session user."
+      technical: "Implement RLS with auth.uid() = user_id policy. Or filter queries with .eq('user_id', session.user.id)."
+  - symptom: "I want some pages visible to everyone and some only for admins"
+    why:
+      beginner: "Right now you only have two types: logged in or not. You might need different levels of access."
+      builder: "Binary auth (logged in/out) isn't sufficient. Need role-based access control for admin pages."
+      technical: "Need role field on user profile, role check in auth guard for admin routes."
+    fix:
+      beginner: "Add different user types like 'admin' and 'regular user'. Some pages should only be visible to admins."
+      builder: "Add a 'role' field to user profiles. Create admin-specific route protection that checks for admin role."
+      technical: "Add role column to profiles table. Implement role-based auth guard checking session.user profile for admin role."
+
+buildSequence:
+  - step: "Add basic signup and login"
+    description: "Users need to be able to create accounts first."
+    link: "/prompts/signup-login/lovable"
+  - step: "Protect specific routes"
+    description: "Use this prompt to add route protection."
+    link: "/prompts/protect-routes/lovable"
+  - step: "Scope data by user"
+    description: "Make sure users only see their own data."
+    link: "/prompts/data-scoping/lovable"
+  - step: "Add role-based access (optional)"
+    description: "Create admin-only pages if needed."
+    link: null
+
+platformComparison:
+  lovable:
+    rating: 5
+    note: "Works well with Supabase auth. Clear pattern for auth guards."
+  bolt:
+    rating: 4
+    note: "Good support. May vary based on auto-selected auth provider."
+  v0:
+    rating: 1
+    note: "Cannot implement route protection. UI only—no auth logic possible."
+  replit:
+    rating: 3
+    note: "Works but requires more explicit implementation details."
+  cursor:
+    rating: 5
+    note: "Full control. Can implement exactly as needed for your auth setup."
+
+bestFor: "Lovable — clean integration with Supabase auth for route protection."
+avoidFor: "v0 — cannot implement actual route protection, only visual components."
+
+relatedPrompts:
+  - slug: "signup-login"
+    platform: "lovable"
+    relationship: "previous"
+    description: "Set up auth first before protecting routes"
+  - slug: "data-scoping"
+    platform: "lovable"
+    relationship: "next"
+    description: "Make sure users only see their own data"
+---
+
+# Only Logged-In Users Can See Certain Pages
+
+## Lovable
+
+Add route protection so only authenticated users can access private pages.
