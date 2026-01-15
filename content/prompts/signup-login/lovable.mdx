@@ -1,0 +1,242 @@
+---
+title: "Let People Create Accounts and Log In"
+slug: "signup-login"
+platform: "lovable"
+category: "D"
+tier: 3
+complexity_score: 3
+keywords: ["signup", "login", "auth", "accounts", "password", "register"]
+prerequisites: ["Basic app structure exists"]
+estimated_iterations: 1-2
+
+prompts:
+  beginner: |
+    Add signup and login to my app.
+
+    - Let people sign up with email and password
+    - After signup, send them to /dashboard
+    - After login, send them to /dashboard
+    - Don't let anyone see /dashboard unless they're logged in
+    - Show a "Log out" button on the dashboard
+    - If they type the wrong password, show an error message
+  builder: |
+    Add user signup and login to my app.
+
+    Details:
+    - Email and password authentication
+    - After signup, redirect to /dashboard
+    - After login, redirect to /dashboard
+    - Protect /dashboard route—redirect to /login if not authenticated
+    - Show clear error messages for wrong password, email already exists
+    - Add logout button on dashboard that returns to homepage
+  technical: |
+    Implement auth with Supabase:
+    - Email/password via Supabase Auth
+    - Post-auth redirect: /dashboard
+    - Route protection on /dashboard
+    - Error handling: invalid credentials, duplicate email, weak password
+    - Logout clears session, redirects to /
+
+stuckFixes:
+  - symptom: "I signed up but login does nothing"
+    fix:
+      beginner: "Make sure login actually sends people to /dashboard after it works. The page should remember they're logged in."
+      builder: "Ensure login creates a persistent session and redirects to /dashboard. Refreshing should not log the user out."
+      technical: "Check session persistence via onAuthStateChange. Verify redirect fires after successful signInWithPassword."
+  - symptom: "Anyone can see the dashboard without logging in"
+    fix:
+      beginner: "Only let logged-in people see /dashboard. If someone isn't logged in, send them to /login instead."
+      builder: "Add route protection to /dashboard. Check auth state on mount and redirect unauthenticated users to /login."
+      technical: "Implement auth guard on /dashboard. Check session in useEffect or middleware, redirect if null."
+  - symptom: "I want to see who signed up"
+    fix:
+      beginner: "Make a page that shows everyone who signed up, with their email and when they joined. Only I should see it."
+      builder: "Create an /admin page listing all users from auth.users with email and created_at. Protect with admin role check."
+      technical: "Query auth.users via service role. Display in admin route protected by role-based access."
+
+whyThisWorks:
+  beginner: |
+    Lovable uses a service called Supabase (a place to store data and handle logins) automatically. But when you just say "add login," it has to guess a lot of things—like where to send people after they log in, or what to do if someone types the wrong password.
+
+    This prompt removes the guessing. By saying "send them to /dashboard," you're telling it exactly where to go. By saying "show an error message," you're making sure it handles mistakes instead of just failing silently.
+
+    The "Log out button" part is easy to forget—without it, people get stuck logged in forever with no way out.
+  builder: |
+    Lovable defaults to Supabase Auth but needs explicit redirect targets and route protection. The phrase "protect /dashboard route" triggers client-side auth guards.
+
+    Without specifying error messages, it may fail silently or show generic errors. Listing specific error cases (wrong password, email exists) ensures proper handling.
+  technical: |
+    Lovable wraps Supabase Auth. This prompt ensures proper session handling via onAuthStateChange, explicit redirect after signInWithPassword/signUp, and client-side route protection.
+
+    Default error handling is minimal—specifying error types ensures try/catch covers common AuthError codes.
+
+commonMistakes:
+  naivePrompt: "add login"
+  reasons:
+    - "Doesn't specify where to redirect after login"
+    - "Doesn't request error handling"
+    - "Doesn't protect any routes"
+    - "Doesn't include logout functionality"
+
+whatBreaksNext:
+  - symptom: "Users can see each other's data"
+    why:
+      beginner: "Right now, your app saves information but doesn't know to show each person only their own stuff. It shows everyone everything."
+      builder: "Data isn't scoped to the authenticated user. Queries return all records instead of filtering by user_id."
+      technical: "RLS not enabled or policies not configured. Queries lack WHERE user_id = auth.uid()."
+    fix:
+      beginner: "Make sure each person can only see their own stuff. When showing the list of [items], only show the ones that belong to the person who's logged in."
+      builder: "Filter all database queries by the logged-in user's ID. Users should only see records where user_id matches their session."
+      technical: "Enable RLS on table. Add policy: auth.uid() = user_id for SELECT. Ensure user_id populates via auth.uid() on INSERT."
+  - symptom: "I want email verification before they can use the app"
+    why:
+      beginner: "By default, users can sign up and immediately access everything. You might want them to verify their email first."
+      builder: "Email verification is disabled by default. Users can access protected routes immediately after signup."
+      technical: "Supabase email confirmation is off by default. Need to enable in settings and check email_confirmed_at."
+    fix:
+      beginner: "Require people to verify their email before they can log in. After signup, tell them to check their email and click the link."
+      builder: "Enable email verification. After signup, show message to check email. Prevent /dashboard access until email_confirmed_at is set."
+      technical: "Enable email confirmation in Supabase Auth settings. Check email_confirmed_at in session before allowing protected route access."
+  - symptom: "I want Google login too"
+    why:
+      beginner: "Some users prefer logging in with their Google account instead of creating a new password."
+      builder: "OAuth provides convenience and can increase signups. Google is the most common provider."
+      technical: "OAuth support via Supabase requires provider configuration and signInWithOAuth implementation."
+    fix:
+      beginner: "Let people also log in with their Google account. Show a 'Sign in with Google' button alongside the email and password option."
+      builder: "Add Google OAuth as login option alongside email/password. Create user record in profiles table on first Google login."
+      technical: "Add GoogleProvider to Supabase Auth config. Implement signInWithOAuth. Handle new OAuth users in auth trigger or client-side."
+
+buildSequence:
+  - step: "Build your basic app first"
+    description: "Create the main pages and features before adding login. Build something worth logging into."
+    link: null
+  - step: "Add signup and login"
+    description: "Use this prompt."
+    link: "/prompts/signup-login/lovable"
+  - step: "Protect the pages that need it"
+    description: "Make sure only logged-in users can see certain pages."
+    link: "/prompts/protect-routes/lovable"
+  - step: "Make sure users only see their own data"
+    description: "Filter data by the logged-in user."
+    link: "/prompts/data-scoping/lovable"
+  - step: "Add password reset (optional)"
+    description: "Let users reset forgotten passwords."
+    link: "/prompts/password-reset/lovable"
+  - step: "Add email verification (optional)"
+    description: "Require email verification before access."
+    link: "/prompts/email-verification/lovable"
+  - step: "Add Google login (optional)"
+    description: "Allow OAuth login."
+    link: "/prompts/google-oauth/lovable"
+
+platformComparison:
+  lovable:
+    rating: 5
+    note: "Best choice. Supabase Auth built in, minimal setup required."
+  bolt:
+    rating: 4
+    note: "Also good. May auto-select different auth provider."
+  v0:
+    rating: 2
+    note: "UI only. Generates forms but they don't actually work."
+  replit:
+    rating: 3
+    note: "Works but requires more explicit setup. Consider Replit Auth for simplicity."
+  cursor:
+    rating: 4
+    note: "Full control but assumes you know Next.js/React auth patterns."
+
+bestFor: "Lovable — handles auth end-to-end with minimal prompting."
+avoidFor: "v0 — it can only create the visual design of login forms, not actual authentication."
+
+relatedPrompts:
+  - slug: "protect-routes"
+    platform: "lovable"
+    relationship: "next"
+    description: "Make sure only logged-in users can see certain pages"
+  - slug: "data-scoping"
+    platform: "lovable"
+    relationship: "next"
+    description: "Make sure users only see their own data"
+  - slug: "password-reset"
+    platform: "lovable"
+    relationship: "optional-next"
+    description: "Let users reset forgotten passwords"
+  - slug: "google-oauth"
+    platform: "lovable"
+    relationship: "alternative"
+    description: "Add Google login as an option"
+---
+
+# Let People Create Accounts and Log In
+
+## Lovable
+
+Add user authentication to your Lovable app with email and password signup/login.
+
+## The Prompt
+
+{/* Prompt content is rendered from frontmatter based on experience level */}
+
+## Stuck?
+
+Common issues and their fixes:
+
+### "I signed up but login does nothing"
+
+The login might be working but not redirecting you anywhere, or the session isn't being saved properly.
+
+### "Anyone can see the dashboard without logging in"
+
+The dashboard page isn't checking if someone is logged in before showing the content.
+
+### "I want to see who signed up"
+
+You need an admin page to view all registered users.
+
+## Why This Works
+
+Lovable uses Supabase for authentication automatically. This prompt works because it:
+
+1. **Specifies exact destinations** — Instead of vague "after login" instructions, we say exactly where users should go (/dashboard)
+
+2. **Requests error handling** — By explicitly asking for error messages, we ensure users get feedback when something goes wrong
+
+3. **Includes logout** — Easy to forget, but essential for a complete auth flow
+
+4. **Requests route protection** — Without this, anyone with the URL can see protected pages
+
+## What Breaks Next
+
+After getting basic auth working, you'll likely encounter these issues:
+
+1. **Users can see each other's data** — Your database queries aren't filtered by user
+2. **Email verification needed** — Users can access everything immediately after signup
+3. **Want social login** — Users prefer logging in with Google
+
+## Full Build Sequence
+
+If starting from scratch:
+
+1. Build your basic app first
+2. Add signup and login (this prompt)
+3. Protect the pages that need it
+4. Make sure users only see their own data
+5. Add password reset (optional)
+6. Add email verification (optional)
+7. Add Google login (optional)
+
+## Platform Comparison
+
+| Platform | Fit | Notes |
+|----------|-----|-------|
+| Lovable | Best | Supabase Auth built in, minimal setup |
+| Bolt | Good | May auto-select different auth provider |
+| v0 | Poor | UI only, forms don't actually work |
+| Replit | OK | More setup required |
+| Cursor | Good | Full control, assumes dev skills |
+
+**Best for this use case:** Lovable — handles auth end-to-end with minimal prompting.
+
+**Avoid v0 for this** — it can only create the visual design of login forms, not actual authentication.
